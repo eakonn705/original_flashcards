@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HSK 1 単語帳</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2a44;--paper:#fbf9f4;--line:#e4dfd3;--muted:#6b7280;--red:#c8102e;--bg:#eef0f4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#e8ebf3;--paper:#1c2333;--line:#323b52;--muted:#9aa3b8;--red:#ff6b7a;--bg:#121826;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",sans-serif;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+header{display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:0 auto;padding:16px 0}
+h1{font-family:"Noto Serif JP",serif;font-size:20px;margin:0}
+nav button,.ctl button{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+nav button.on,.ctl button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+main{max-width:560px;margin:0 auto}
+.bar{height:4px;background:var(--line);border-radius:4px;margin:8px 0 20px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .3s}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 20px;cursor:pointer;position:relative}
+.hz{font-family:"Noto Serif SC","Noto Serif JP",serif;font-size:88px;line-height:1.1}
+.py{font-size:22px;color:var(--muted);margin-top:8px}
+.jp{font-family:"Noto Serif JP",serif;font-size:26px;margin-top:12px}
+.pos{font-size:13px;color:var(--muted);margin-top:10px}
+.hint{position:absolute;bottom:10px;font-size:12px;color:var(--muted)}
+.stamp{position:absolute;bottom:12px;right:14px;font-size:12px;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:2px 6px;display:none}
+.card.known .stamp{display:block}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.count{text-align:center;color:var(--muted);font-size:14px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts button{font:inherit;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:14px;cursor:pointer}
+.opts button.ok{border-color:#2e7d4f;background:#e6f4ec}
+.opts button.ng{border-color:var(--red)}
+input.search{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+table{width:100%;border-collapse:collapse;margin-top:12px;background:var(--paper);font-size:15px}
+td{border-bottom:1px solid var(--line);padding:9px 6px}
+td.z{font-family:"Noto Serif SC",serif;font-size:18px}
+td.n{color:var(--muted);width:40px}
+.hidden{display:none}
+.card{touch-action:pan-y;user-select:none}
+.sw{position:absolute;top:14px;font-size:20px;font-weight:700;opacity:0;padding:4px 10px;border-radius:6px;transition:opacity .15s}
+.sw.ok{left:14px;color:#2e7d4f;border:2px solid #2e7d4f;transform:rotate(-8deg)}
+.sw.ng{right:14px;color:var(--red);border:2px solid var(--red);transform:rotate(8deg)}
+.card[data-dir=ok] .sw.ok,.card[data-dir=ng] .sw.ng{opacity:1}
+.card.unk .stamp{display:block;color:var(--muted);border-color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>HSK 1 単語帳</h1>
+  <nav>
+    <button id="tabCard" class="on">カード</button>
+    <button id="tabQuiz">クイズ</button>
+    <button id="tabList">一覧</button>
+  </nav>
+</header>
+<main>
+  <section id="cardView">
+    <div class="bar"><i id="prog"></i></div>
+    <div class="card" id="card" tabindex="0" role="button" aria-label="カードをめくる">
+      <span class="sw ok">覚えた</span><span class="sw ng">まだ</span><span class="stamp" id="stamp"></span>
+      <div class="hz" id="hz"></div>
+      <div class="py" id="py"></div>
+      <div class="jp hidden" id="jp"></div>
+      <div class="pos hidden" id="pos"></div>
+      <div class="hint" id="hint">タップで意味を表示</div>
+    </div>
+    <div class="count" id="count"></div>
+    <div class="row ctl">
+      <button id="prev">← 前</button>
+      <button id="speak">🔊 発音</button>
+      <button id="know" class="primary">覚えた</button>
+      <button id="next">次 →</button>
+      <button id="unk">まだ</button>
+      <button id="review">覚えてないだけ復習</button>
+      <button id="shuffle">シャッフル</button>
+      <button id="reset">最初から</button>
+    </div>
+  </section>
+
+  <section id="quizView" class="hidden">
+    <div class="count" id="qCount"></div>
+    <div class="card" id="qCard" style="min-height:200px"><div class="hz" id="qHz"></div><div class="py" id="qPy"></div></div>
+    <div class="opts" id="opts"></div>
+    <div class="row ctl"><button id="qNext" class="primary hidden">次の問題 →</button><button id="qRestart">もう一度</button></div>
+  </section>
+
+  <section id="listView" class="hidden">
+    <input class="search" id="q" placeholder="漢字・ピンイン・意味で検索">
+    <table id="tbl"></table>
+  </section>
+</main>
+
+<script>
+const DATA = [
+["爱","ài","愛する；好きだ","v"],["八","bā","八","num"],["爸爸","bàba","父；お父さん","n"],["吧","ba","〜しよう（提案）","p"],["白天","báitiān","昼間","n"],["百","bǎi","百","num"],["半","bàn","半分","num"],["包子","bāozi","中華まんじゅう","n"],["杯子","bēizi","コップ；グラス","n"],["本","běn","〜冊（本の量詞）","m"],["边","biān","側；端；方向を表す接尾辞","n/s"],["病","bìng","病気；病気になる","n/v"],["不","bù","いいえ；〜ない","ad"],["不客气","bú kèqi","どういたしまして",""],["不要","búyào","〜するな；〜してはいけない","ad"],["菜","cài","料理；野菜","n"],["茶","chá","お茶","n"],["唱","chàng","歌う","v"],["超市","chāoshì","スーパーマーケット","n"],["车","chē","車；乗り物","n"],["吃","chī","食べる","v"],["出租车","chūzūchē","タクシー","n"],["穿","chuān","着る；身につける","v"],["打电话","dǎ diànhuà","電話をかける",""],["大","dà","大きい","a"],["大家","dàjiā","みなさん","pr"],["大学","dàxué","大学","n"],["大学生","dàxuéshēng","大学生","n"],["到","dào","到着する","v"],["的","de","〜の","p"],["第","dì","〜番目（順序の接頭辞）","pf"],["弟弟","dìdi","弟","n"],["点","diǎn","〜時；点","m"],["店","diàn","店","n"],["电话","diànhuà","電話","n"],["电脑","diànnǎo","パソコン","n"],["电视","diànshì","テレビ","n"],["电影","diànyǐng","映画","n"],["电影院","diànyǐngyuàn","映画館","n"],["东西","dōngxi","物；品物","n"],["都","dōu","すべて；どちらも","ad"],["读","dú","読む","v"],["读书","dúshū","読書する；勉強する","v"],["对","duì","正しい；〜に対して","a/pp"],["对不起","duìbuqǐ","ごめんなさい；すみません","v"],["多","duō","多い；たくさん","a/v/pr"],["多少","duōshao","いくつ；いくら","pr"],["儿子","érzi","息子","n"],["二","èr","二","num"],["饭","fàn","ご飯；食事","n"],["饭店","fàndiàn","レストラン；ホテル","n"],["房间","fángjiān","部屋","n"],["非常","fēicháng","とても；本当に","ad"],["飞机","fēijī","飛行機","n"],["分","fēn","分；点（得点）","m"],["分钟","fēnzhōng","分（時間）","m"],["高兴","gāoxìng","うれしい","a"],["歌","gē","歌","n"],["哥哥","gēge","兄","n"],["个","gè","〜個（一般の量詞）","m"],["给","gěi","与える；〜に；〜のために","v"],["公司","gōngsī","会社","n"],["工作","gōngzuò","働く；仕事","v/n"],["狗","gǒu","犬","n"],["贵","guì","高い（値段）","a"],["国","guó","国","n"],["还","hái","まだ；また","ad"],["孩子","háizi","子ども","n"],["汉语","Hànyǔ","中国語","n"],["汉字","Hànzì","漢字","n"],["好","hǎo","良い；元気だ","a"],["好吃","hǎochī","美味しい","a"],["好看","hǎokàn","見て美しい；（本・映画が）面白い","a"],["好听","hǎotīng","聞いて心地よい","a"],["好玩儿","hǎowánr","楽しい；面白い","a"],["号","hào","番号；〜日","n/m"],["喝","hē","飲む","v"],["和","hé","〜と；〜と一緒に","pp/c"],["很","hěn","とても；かなり","ad"],["后","hòu","後；後ろ","n"],["回","huí","戻る；帰る","v"],["会","huì","〜できる；〜するようになる","v"],["火车","huǒchē","列車","n"],["鸡蛋","jīdàn","卵","n"],["几","jǐ","いくつ；いくつかの","pr/num"],["家","jiā","家；家庭；店・会社の量詞","n/m"],["家人","jiārén","家族","n"],["见","jiàn","会う；見る","v"],["件","jiàn","〜件（物事の量詞）","m"],["饺子","jiǎozi","餃子","n"],["叫","jiào","呼ぶ；〜という名前だ","v"],["姐姐","jiějie","姉","n"],["今年","jīnnián","今年","n"],["今天","jīntiān","今日","n"],["九","jiǔ","九","num"],["觉得","juéde","〜と思う；〜と感じる","v"],["开","kāi","開ける；始める","v"],["开车","kāichē","車を運転する","v"],["看","kàn","見る；読む","v"],["看病","kànbìng","診察を受ける","v"],["看见","kànjiàn","見える；目にする","v"],["可以","kěyǐ","〜してもよい；〜できる","v/a"],["课","kè","授業；レッスン","n"],["口","kǒu","口；〜人・〜口の量詞","n/m"],["块","kuài","〜個・〜切れ；元（口語）","m"],["来","lái","来る","v"],["老师","lǎoshī","先生；教師","n"],["了","le","〜した（完了の助詞）","p"],["冷","lěng","寒い","a"],["里","lǐ","中；内側","n"],["两","liǎng","二つ；二","num"],["零","líng","ゼロ","num"],["六","liù","六","num"],["妈妈","māma","お母さん","n"],["吗","ma","〜か（疑問の助詞）","p"],["买","mǎi","買う","v"],["卖","mài","売る","v"],["忙","máng","忙しい；忙しくする","a/v"],["猫","māo","猫","n"],["没关系","méi guānxi","大丈夫；気にしないで",""],["没事","méishì","大丈夫だ；問題ない","v"],["没有","méiyǒu","持っていない；ない；〜しなかった","v/ad"],["妹妹","mèimei","妹","n"],["们","men","〜たち（複数の接尾辞）","s"],["米饭","mǐfàn","ご飯（白米）","n"],["面包","miànbāo","パン","n"],["面条儿","miàntiáor","麺","n"],["明年","míngnián","来年","n"],["明天","míngtiān","明日","n"],["名字","míngzi","名前","n"],["哪","nǎ","どの；どれ","pr"],["哪个","nǎge","どれ；どの〜","pr"],["哪里","nǎlǐ","どこ","pr"],["哪儿","nǎr","どこ","pr"],["哪些","nǎxiē","どれら","pr"],["那","nà","あの；それ","pr"],["那边","nàbiān","あちら；そちら側","pr"],["那个","nàge","あれ；あの〜","pr"],["那里","nàlǐ","あそこ；そこ","pr"],["那儿","nàr","あそこ；そこ","pr"],["那些","nàxiē","あれら；それら","pr"],["男","nán","男性の","a"],["男朋友","nánpéngyou","彼氏","n"],["呢","ne","〜は？（問い返しの助詞）","p"],["能","néng","〜できる；〜してもよい","v"],["你","nǐ","あなた","pr"],["你好","nǐ hǎo","こんにちは",""],["你们","nǐmen","あなたたち","pr"],["年","nián","年","n/m"],["您","nín","あなた（敬称）","pr"],["牛奶","niúnǎi","牛乳","n"],["女","nǚ","女性の","a"],["女儿","nǚ'ér","娘","n"],["女朋友","nǚpéngyou","彼女","n"],["女士","nǚshì","女性；〜さん","n"],["朋友","péngyou","友達","n"],["便宜","piányi","安い","a"],["漂亮","piàoliang","きれいだ；美しい","a"],["苹果","píngguǒ","りんご","n"],["七","qī","七","num"],["起床","qǐchuáng","起きる","v"],["千","qiān","千","num"],["前","qián","前；先","n"],["钱","qián","お金","n"],["请","qǐng","どうぞ；〜してください","v"],["请问","qǐngwèn","お尋ねします","v"],["去","qù","行く","v"],["去年","qùnián","去年","n"],["热","rè","暑い；熱い","a"],["人","rén","人","n"],["认识","rènshi","知っている；面識がある","v"],["日","rì","〜日（日付）","m"],["三","sān","三","num"],["商店","shāngdiàn","店；ショップ","n"],["上","shàng","上；上がる；（学校に）通う","n/v"],["上班","shàngbān","出勤する","v"],["上课","shàngkè","授業に出る","v"],["上午","shàngwǔ","午前","n"],["上学","shàngxué","通学する","v"],["少","shǎo","少ない；少しだけ；欠ける","a/v"],["谁","shéi/shuí","誰","pr"],["什么","shénme","何","pr"],["生病","shēngbìng","病気になる","v"],["十","shí","十","num"],["时候","shíhou","時；時間","n"],["时间","shíjiān","時間；期間","n"],["事","shì","事；用事","n"],["是","shì","〜である","v"],["手机","shǒujī","携帯電話","n"],["书","shū","本","n"],["书店","shūdiàn","書店","n"],["水","shuǐ","水","n"],["水果","shuǐguǒ","果物","n"],["睡","shuì","寝る","v"],["睡觉","shuìjiào","寝る；就寝する","v"],["说","shuō","話す；言う","v"],["说话","shuōhuà","話す；話をする","v"],["四","sì","四","num"],["岁","suì","〜歳","m"],["他","tā","彼","pr"],["它","tā","それ（物・動物）","pr"],["她","tā","彼女","pr"],["他们","tāmen","彼ら","pr"],["它们","tāmen","それら（物・動物）","pr"],["她们","tāmen","彼女たち","pr"],["太","tài","あまりにも；とても","ad"],["天","tiān","日；空；〜日間","n/m"],["天气","tiānqì","天気","n"],["听","tīng","聞く","v"],["听见","tīngjiàn","聞こえる","v"],["同学","tóngxué","同級生","n"],["外","wài","外；外国の","n"],["外边","wàibian","外","n"],["玩","wán","遊ぶ；楽しむ","v"],["晚","wǎn","遅い","a"],["晚饭","wǎnfàn","夕食","n"],["晚上","wǎnshang","夜；晩","n"],["喂","wèi","もしもし","i"],["问","wèn","尋ねる","v"],["问题","wèntí","問題；質問","n"],["我","wǒ","私","pr"],["我们","wǒmen","私たち","pr"],["五","wǔ","五","num"],["午饭","wǔfàn","昼食","n"],["喜欢","xǐhuan","好きだ","v"],["下","xià","下；降りる；次の","n/v/m"],["下雨","xià yǔ","雨が降る",""],["下班","xiàbān","退勤する","v"],["下课","xiàkè","授業が終わる","v"],["下午","xiàwǔ","午後","n"],["先生","xiānsheng","〜さん；先生；紳士","n"],["现在","xiànzài","今；現在","n"],["想","xiǎng","考える；〜したい","v"],["小","xiǎo","小さい","a/pf"],["小朋友","xiǎopéngyǒu","子ども","n"],["小时","xiǎoshí","時間（〜時間）","n"],["小学","xiǎoxué","小学校","n"],["小学生","xiǎoxuéshēng","小学生","n"],["些","xiē","いくつかの；少しの","m"],["写","xiě","書く","v"],["谢谢","xièxie","ありがとう","v"],["新","xīn","新しい","a"],["星期","xīngqī","週；曜日","n"],["星期日","xīngqīrì","日曜日","n"],["星期天","xīngqītiān","日曜日","n"],["休息","xiūxi","休む","v"],["学","xué","学ぶ","v"],["学生","xuéshēng","学生","n"],["学习","xuéxí","学ぶ；勉強する","v"],["学校","xuéxiào","学校","n"],["雪","xuě","雪","n"],["要","yào","欲しい；〜したい；必要とする","v"],["也","yě","〜も","ad"],["一","yī","一","num"],["衣服","yīfu","服","n"],["医生","yīshēng","医者","n"],["医院","yīyuàn","病院","n"],["一半","yíbàn","半分","num"],["一下","yíxià","ちょっと；一度","num/m"],["椅子","yǐzi","椅子","n"],["一点儿","yìdiǎnr","少し","num/m"],["一些","yìxiē","いくつかの；いくらか","num/m"],["有","yǒu","持っている；ある","v"],["有的","yǒude","一部の；〜なものもある","pr"],["有点儿","yǒudiǎnr","少し；やや","ad"],["有些","yǒuxiē","いくつかの；やや","pr"],["雨","yǔ","雨","n"],["元","yuán","元（通貨の単位）","m"],["月","yuè","月","n"],["再","zài","また；もう一度","ad"],["在","zài","〜にいる；〜にある；〜している","v/pp/ad"],["再见","zàijiàn","さようなら","v"],["早","zǎo","早い；朝の","a"],["早饭","zǎofàn","朝食","n"],["早上","zǎoshang","朝","n"],["怎么","zěnme","どのように；なぜ","pr"],["怎么样","zěnmeyàng","どうですか","pr"],["找","zhǎo","探す；見つける","v"],["这","zhè","これ；この","pr"],["这边","zhèbiān","こちら；こちら側","pr"],["这个","zhège","これ；この〜","pr"],["这里","zhèlǐ","ここ","pr"],["这儿","zhèr","ここ","pr"],["这些","zhèxiē","これら","pr"],["真","zhēn","本当に","ad"],["正在","zhèngzài","今〜している","ad"],["只","zhī","〜匹（動物の量詞）","m"],["知道","zhīdào","知っている","v"],["中国","Zhōngguó","中国","n"],["中文","Zhōngwén","中国語","n"],["中午","zhōngwǔ","正午；昼","n"],["中学","zhōngxué","中学校","n"],["中学生","zhōngxuéshēng","中学生","n"],["住","zhù","住む；泊まる","v"],["桌子","zhuōzi","机","n"],["字","zì","文字","n"],["昨天","zuótiān","昨日","n"],["坐","zuò","座る","v"],["做","zuò","作る；する","v"],["做饭","zuò fàn","料理を作る",""]
+];
+
+const POS = {n:"名詞",v:"動詞",a:"形容詞",ad:"副詞",num:"数詞",m:"量詞",pr:"代名詞",p:"助詞",pp:"前置詞",c:"接続詞",s:"接尾辞",pf:"接頭辞",i:"感動詞"};
+const posJP = c => c ? c.split("/").map(x => POS[x] || x).join("・") : "";
+const cards = DATA.map((d, i) => ({hz:d[0], py:d[1], jp:d[2], pos:posJP(d[3]), id:i}));
+let deck = cards.slice(), idx = 0, flipped = false;
+const known = new Set();
+const unknown = new Set();
+
+const $ = id => document.getElementById(id);
+function speak(t){ try{ const u=new SpeechSynthesisUtterance(t); u.lang="zh-CN"; speechSynthesis.speak(u);}catch(e){} }
+
+function showCard(){
+  const c = deck[idx];
+  $("hz").textContent = c.hz; $("py").textContent = c.py;
+  $("jp").textContent = c.jp; $("pos").textContent = c.pos;
+  $("jp").classList.toggle("hidden", !flipped);
+  $("pos").classList.toggle("hidden", !flipped);
+  $("hint").classList.toggle("hidden", flipped);
+  $("card").classList.toggle("known", known.has(c.id));
+  $("card").classList.toggle("unk", unknown.has(c.id));
+  $("stamp").textContent = known.has(c.id) ? "覚えた" : unknown.has(c.id) ? "覚えてない" : "";
+  $("count").textContent = (idx+1) + " / " + deck.length + "　覚えた " + known.size + " 語　覚えてない " + unknown.size + " 語";
+  $("prog").style.width = (known.size/cards.length*100) + "%";
+}
+function flip(){ flipped = !flipped; showCard(); }
+function move(d){ idx = (idx + d + deck.length) % deck.length; flipped = false; showCard(); }
+function mark(right){ const id = deck[idx].id; if(right){ known.add(id); unknown.delete(id); } else { unknown.add(id); known.delete(id); } }
+const card = $("card"); let sx = 0, dx = 0, drag = false;
+card.addEventListener("pointerdown", e => { drag = true; sx = e.clientX; dx = 0; card.setPointerCapture(e.pointerId); card.style.transition = "none"; });
+card.addEventListener("pointermove", e => { if(!drag) return; dx = e.clientX - sx; card.style.transform = `translateX(${dx}px) rotate(${dx/25}deg)`; card.dataset.dir = dx > 40 ? "ok" : dx < -40 ? "ng" : ""; });
+card.addEventListener("pointerup", () => { if(!drag) return; drag = false; const d = dx; dx = 0; card.style.transition = "transform .25s";
+  if(Math.abs(d) > 100){ card.style.transform = `translateX(${d>0?700:-700}px) rotate(${d/25}deg)`;
+    setTimeout(() => { mark(d > 0); card.style.transition = "none"; card.style.transform = ""; card.dataset.dir = ""; move(1); requestAnimationFrame(() => card.style.transition = ""); }, 250);
+  } else { card.style.transform = ""; card.dataset.dir = ""; if(Math.abs(d) < 6) flip(); } });
+card.addEventListener("pointercancel", () => { drag = false; dx = 0; card.style.transform = ""; card.dataset.dir = ""; card.style.transition = ""; });
+$("card").onkeydown = e => { if(e.key===" "||e.key==="Enter"){ e.preventDefault(); flip(); } };
+$("prev").onclick = () => move(-1);
+$("next").onclick = () => move(1);
+$("speak").onclick = () => speak(deck[idx].hz);
+$("know").onclick = () => { mark(true); move(1); };
+$("unk").onclick = () => { mark(false); move(1); };
+$("shuffle").onclick = () => { deck = cards.slice().sort(() => Math.random() - .5); idx = 0; flipped = false; showCard(); };
+$("reset").onclick = () => { deck = cards.slice(); known.clear(); unknown.clear(); idx = 0; flipped = false; showCard(); };
+$("review").onclick = () => { const r = cards.filter(c => unknown.has(c.id)); if(!r.length){ $("count").textContent = "覚えてないカードはありません"; return; } deck = r; idx = 0; flipped = false; showCard(); };
+document.addEventListener("keydown", e => { if($("cardView").classList.contains("hidden")) return;
+  if(e.key==="ArrowRight") move(1); if(e.key==="ArrowLeft") move(-1); });
+
+/* Quiz */
+let qs = [], qi = 0, score = 0;
+function startQuiz(){
+  qs = cards.slice().sort(() => Math.random() - .5).slice(0, 10);
+  qi = 0; score = 0; askQ();
+}
+function askQ(){
+  if(qi >= qs.length){ $("qCount").textContent = "結果：" + score + " / " + qs.length; $("qHz").textContent="🎉"; $("qPy").textContent=""; $("opts").innerHTML=""; $("qNext").classList.add("hidden"); return; }
+  const c = qs[qi];
+  const wrong = cards.filter(x => x.id !== c.id).sort(() => Math.random() - .5).slice(0, 3);
+  const choices = [c, ...wrong].sort(() => Math.random() - .5);
+  $("qCount").textContent = "問題 " + (qi+1) + " / " + qs.length + "　正解 " + score;
+  $("qHz").textContent = c.hz; $("qPy").textContent = c.py;
+  $("qNext").classList.add("hidden");
+  $("opts").innerHTML = "";
+  choices.forEach(o => {
+    const b = document.createElement("button"); b.textContent = o.jp;
+    b.onclick = () => {
+      [...$("opts").children].forEach(x => x.disabled = true);
+      if(o.id === c.id){ b.classList.add("ok"); score++; } else {
+        b.classList.add("ng");
+        [...$("opts").children].forEach(x => { if(x.textContent === c.jp) x.classList.add("ok"); });
+      }
+      $("qCount").textContent = "問題 " + (qi+1) + " / " + qs.length + "　正解 " + score;
+      $("qNext").classList.remove("hidden");
+    };
+    $("opts").appendChild(b);
+  });
+}
+$("qNext").onclick = () => { qi++; askQ(); };
+$("qRestart").onclick = startQuiz;
+
+/* List */
+function renderList(f = ""){
+  const t = f.trim().toLowerCase();
+  const rows = cards.filter(c => !t || c.hz.includes(t) || c.py.toLowerCase().includes(t) || c.jp.includes(t));
+  $("tbl").innerHTML = rows.map(c => `<tr><td class="n">${c.id+1}</td><td class="z">${c.hz}</td><td>${c.py}</td><td>${c.jp}</td><td class="n">${c.pos}</td></tr>`).join("");
+}
+$("q").oninput = e => renderList(e.target.value);
+renderList();
+
+/* Tabs */
+const tabs = {tabCard:"cardView", tabQuiz:"quizView", tabList:"listView"};
+Object.keys(tabs).forEach(t => $(t).onclick = () => {
+  Object.keys(tabs).forEach(k => { $(k).classList.toggle("on", k===t); $(tabs[k]).classList.toggle("hidden", k!==t); });
+  if(t==="tabQuiz") startQuiz();
+});
+showCard();
+</script>
+</body>
+</html>
